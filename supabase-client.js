@@ -35,7 +35,9 @@ async function openAuthenticatedWorkspace(user) {
   document.getElementById('workspacePill').textContent='● Cloud connected · '+role;
   document.getElementById('demoNotice').style.display='none';
   applyRoleVisibility();
-  await loadCloudData(); renderAll();
+  await loadCloudData();
+  if (['Owner','Team Management'].includes(role)) await syncApprovedApplications();
+  renderAll();
 }
 function applyRoleVisibility() {
   const manager=['Owner','Team Management'].includes(role);
@@ -65,13 +67,12 @@ async function loadCloudData() {
   finally { cloudBusy=false; }
 }
 async function syncTable(table,rows,mapper=x=>x) {
+  // Upsert only. Never infer deletions from a possibly incomplete local cache.
   const payload=rows.map(mapper);
-  if(payload.length) { const {error}=await sb.from(table).upsert(payload); if(error)throw error; }
-  const {data:existing,error:readError}=await sb.from(table).select('id');
-  if(readError)throw readError;
-  const keep=new Set(rows.map(x=>x.id));
-  const remove=(existing||[]).map(x=>x.id).filter(id=>!keep.has(id));
-  if(remove.length) { const {error}=await sb.from(table).delete().in('id',remove); if(error)throw error; }
+  if(payload.length) {
+    const {error}=await sb.from(table).upsert(payload);
+    if(error)throw error;
+  }
 }
 async function persist() {
   localStorage.setItem(KEY,JSON.stringify(db)); renderAll();
@@ -96,11 +97,74 @@ async function deleteItem(k,id) {
   if(k==='drivers'&&!['Owner','Team Management'].includes(role))return toast('You cannot manage drivers.');
   if(k==='applications'&&!['Owner','Team Management'].includes(role))return toast('You cannot manage recruitment.');
   if(!confirm('Delete this item? This cannot be undone.'))return;
-  db[k]=db[k].filter(x=>x.id!==id); await persist();
+  if(currentUser && !cloudBusy) {
+    const {error}=await sb.from(k).delete().eq('id',id);
+    if(error)return toast('Cloud delete failed: '+error.message);
+  }
+  db[k]=db[k].filter(x=>x.id!==id);
+  localStorage.setItem(KEY,JSON.stringify(db)); renderAll(); toast('Item deleted');
+}
+function applicationAnswer(a, label) {
+  const answers=a.raw_answers && typeof a.raw_answers==='object' ? a.raw_answers : {};
+  return answers[label] == null ? '' : String(answers[label]).trim();
+}
+function driverFromApplication(a) {
+  const rawRating=applicationAnswer(a,'Current Sports Car iRating') || a.irating || '';
+  const parsedRating=parseInt(String(rawRating).replace(/[^0-9]/g,''),10);
+  const name=applicationAnswer(a,'Full Name') || a.name || 'NOVA Driver';
+  const sr=applicationAnswer(a,'Current Safety Rating');
+  const category=applicationAnswer(a,'Main Racing Category') || a.category || '';
+  const notes=[
+    applicationAnswer(a,'Discord Username') && 'Discord: '+applicationAnswer(a,'Discord Username'),
+    applicationAnswer(a,'iRacing Username') && 'iRacing: '+applicationAnswer(a,'iRacing Username'),
+    applicationAnswer(a,'Country') && 'Country: '+applicationAnswer(a,'Country'),
+    applicationAnswer(a,'Current License Class') && 'License: '+applicationAnswer(a,'Current License Class'),
+    applicationAnswer(a,'Which cars do you mainly drive?') && 'Main cars: '+applicationAnswer(a,'Which cars do you mainly drive?')
+  ].filter(Boolean).join(' | ');
+  return {
+    application_id:a.id,
+    name,
+    irating:Number.isFinite(parsedRating)?parsedRating:null,
+    sr:sr || null,
+    category:category || null,
+    status:'Active',
+    notes:notes || 'Approved NOVA Racing application'
+  };
+}
+async function syncOneApprovedApplication(a) {
+  if(!a || a.status!=='Approved')return;
+  const driver=driverFromApplication(a);
+  const {data,error}=await sb.from('drivers')
+    .upsert(driver,{onConflict:'application_id'})
+    .select()
+    .single();
+  if(error)throw error;
+  const index=db.drivers.findIndex(d=>d.application_id===a.id || d.id===data.id);
+  if(index>=0)db.drivers[index]=data; else db.drivers.push(data);
+}
+async function syncApprovedApplications() {
+  for(const a of db.applications.filter(x=>x.status==='Approved')) {
+    await syncOneApprovedApplication(a);
+  }
+  localStorage.setItem(KEY,JSON.stringify(db));
 }
 async function changeApp(id,status) {
   if(!['Owner','Team Management'].includes(role))return toast('You cannot manage recruitment.');
-  const a=db.applications.find(x=>x.id===id); if(a){a.status=status;await persist();}
+  const a=db.applications.find(x=>x.id===id);
+  if(!a)return;
+  const previous=a.status;
+  a.status=status;
+  try {
+    const {error}=await sb.from('applications').update({status}).eq('id',id);
+    if(error)throw error;
+    if(status==='Approved') await syncOneApprovedApplication(a);
+    localStorage.setItem(KEY,JSON.stringify(db)); renderAll();
+    toast(status==='Approved'?'Application approved · driver added to roster':'Application updated');
+  } catch(e) {
+    a.status=previous;
+    renderAll();
+    toast('Could not update application: '+(e.message||e));
+  }
 }
 function openDriver(d={}) {
   if(!['Owner','Team Management'].includes(role))return toast('You cannot manage drivers.');
