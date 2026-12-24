@@ -120,3 +120,32 @@ sb.auth.onAuthStateChange(async(event,session)=>{
   } else if(event==='SIGNED_IN'&&session&&!currentUser) await openAuthenticatedWorkspace(session.user);
 });
 (async()=>{const {data:{session}}=await sb.auth.getSession();if(session)await openAuthenticatedWorkspace(session.user);})();
+
+// Show the complete Google Forms application answers in the recruitment table.
+function renderApplications() {
+  const table = document.getElementById('applicationsTable');
+  if (!table) return;
+  table.innerHTML = db.applications.length ? [...db.applications].reverse().map(a => {
+    const answers = a.raw_answers && typeof a.raw_answers === 'object'
+      ? Object.entries(a.raw_answers).filter(([question, answer]) =>
+          question && answer !== null && String(answer).trim() !== '')
+      : [];
+    const details = answers.length
+      ? '<details style="margin-top:7px;max-width:440px"><summary style="cursor:pointer;color:#b78aff;font-size:12px">View full application (' + answers.length + ' answers)</summary><div style="padding:10px 0;display:grid;gap:9px">' +
+        answers.map(([question, answer]) =>
+          '<div><div style="font-size:11px;color:#a99ab9;margin-bottom:3px">' + esc(question) +
+          '</div><div style="font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere">' + esc(String(answer)) + '</div></div>'
+        ).join('') + '</div></details>'
+      : (a.source === 'google_sheets'
+          ? '<div class="muted small" style="margin-top:5px">No form answers attached</div>'
+          : '');
+    return '<tr><td><strong>' + esc(a.name) + '</strong>' + details + '</td><td>' +
+      esc(a.irating || '—') + '</td><td>' + esc(a.category || '—') + '</td><td>' +
+      esc(a.date || '—') + '</td><td>' + statusTag(a.status) + '</td><td>' +
+      '<select class="search" style="min-width:110px;padding:6px" onchange="changeApp(\'' +
+      a.id + '\',this.value)"><option ' + (a.status === 'Pending' ? 'selected' : '') +
+      '>Pending</option><option ' + (a.status === 'Approved' ? 'selected' : '') +
+      '>Approved</option><option ' + (a.status === 'Rejected' ? 'selected' : '') +
+      '>Rejected</option></select></td></tr>';
+  }).join('') : '<tr><td colspan="6" class="empty">No applications yet.</td></tr>';
+}
