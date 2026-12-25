@@ -133,7 +133,14 @@ function driverFromApplication(a) {
 }
 async function syncOneApprovedApplication(a) {
   if(!a || a.status!=='Approved')return;
+  // Preserve a manager's Active/Inactive choice when re-syncing an approved application.
+  const {data:existing,error:lookupError}=await sb.from('drivers')
+    .select('id,status')
+    .eq('application_id',a.id)
+    .maybeSingle();
+  if(lookupError)throw lookupError;
   const driver=driverFromApplication(a);
+  driver.status=existing?.status || 'Active';
   const {data,error}=await sb.from('drivers')
     .upsert(driver,{onConflict:'application_id'})
     .select()
