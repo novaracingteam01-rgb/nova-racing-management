@@ -114,15 +114,21 @@ function driverFromApplication(a) {
   const name=applicationAnswer(a,'Full Name') || a.name || 'NOVA Driver';
   const sr=applicationAnswer(a,'Current Safety Rating');
   const category=applicationAnswer(a,'Main Racing Category') || a.category || '';
+  const discord=applicationAnswer(a,'Discord Username');
+  const iracingId=applicationAnswer(a,'iRacing Customer ID');
+  const iracingUsername=applicationAnswer(a,'iRacing Username');
   const notes=[
-    applicationAnswer(a,'Discord Username') && 'Discord: '+applicationAnswer(a,'Discord Username'),
-    applicationAnswer(a,'iRacing Username') && 'iRacing: '+applicationAnswer(a,'iRacing Username'),
+    discord && 'Discord: '+discord,
+    iracingUsername && 'iRacing: '+iracingUsername,
     applicationAnswer(a,'Country') && 'Country: '+applicationAnswer(a,'Country'),
     applicationAnswer(a,'Current License Class') && 'License: '+applicationAnswer(a,'Current License Class'),
     applicationAnswer(a,'Which cars do you mainly drive?') && 'Main cars: '+applicationAnswer(a,'Which cars do you mainly drive?')
   ].filter(Boolean).join(' | ');
   return {
     application_id:a.id,
+    discord_username:discord || null,
+    iracing_customer_id:iracingId || null,
+    iracing_username:iracingUsername || null,
     name,
     irating:Number.isFinite(parsedRating)?parsedRating:null,
     sr:sr || null,
@@ -175,7 +181,7 @@ async function changeApp(id,status) {
 }
 function openDriver(d={}) {
   if(!['Owner','Team Management'].includes(role))return toast('You cannot manage drivers.');
-  const f=field('name','Driver name','text',d.name)+field('irating','iRating','number',d.irating)+field('sr','Safety rating','text',d.sr)+field('category','Main category','select',d.category||'GT3',['GT3','GT4','Porsche Cup','LMP2','GTP','Formula','Other'])+field('status','Team status','select',d.status||'Active',['Active','Inactive'])+field('notes','Notes','textarea',d.notes);
+  const f=field('name','Driver name','text',d.name)+field('discord_username','Discord username','text',d.discord_username)+field('iracing_customer_id','iRacing Customer ID','text',d.iracing_customer_id)+field('iracing_username','iRacing username','text',d.iracing_username)+field('irating','iRating','number',d.irating)+field('sr','Safety rating','text',d.sr)+field('category','Main category','select',d.category||'GT3',['GT3','GT4','Porsche Cup','LMP2','GTP','Formula','Other'])+field('status','Team status','select',d.status||'Active',['Active','Inactive'])+field('notes','Notes','textarea',d.notes);
   openModal(d.id?'Edit driver':'Add driver',f,'drivers',d.id);
 }
 async function importData(e) {
