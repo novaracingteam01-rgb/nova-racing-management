@@ -284,9 +284,14 @@ async function lookupIRStats(driverId) {
   if(entered===null||!entered.trim())return;
   const rating=Number(entered.trim().replace(/,/g,''));
   if(!Number.isInteger(rating)||rating<0||rating>10000)return toast('Enter a valid whole-number iRating.');
-  const previous={irating:driver.irating,irating_source:driver.irating_source,irating_updated_at:driver.irating_updated_at,irating_sync_status:driver.irating_sync_status};
-  driver.irating=rating; driver.irating_source='irstats';
-  driver.irating_updated_at=new Date().toISOString(); driver.irating_sync_status='connected';
-  try { await persist(); toast('Sports Car iRating updated for '+driver.name+'.'); }
-  catch(e) { Object.assign(driver,previous); renderAll(); toast('Could not save the rating: '+(e.message||e)); }
+  const updatedAt=new Date().toISOString();
+  const patch={irating:rating,irating_source:'irstats',irating_updated_at:updatedAt,irating_sync_status:'connected'};
+  if(currentUser) {
+    const {error}=await sb.from('drivers').update(patch).eq('id',driver.id);
+    if(error)return toast('Could not save the rating. Run the latest NOVA iRating migration first: '+error.message);
+  }
+  Object.assign(driver,patch);
+  localStorage.setItem(KEY,JSON.stringify(db));
+  renderAll();
+  toast('Sports Car iRating updated for '+driver.name+'.');
 }
