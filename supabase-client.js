@@ -91,6 +91,15 @@ async function saveModal(e) {
   const list=db[kind];
   if(editing) { const i=list.findIndex(x=>x.id===editing); if(i>=0)list[i]={...list[i],...data}; }
   else list.push({id:crypto.randomUUID(),...data});
+  if(kind==='drivers') {
+    const driver=editing?list.find(x=>x.id===editing):list[list.length-1];
+    const previous=editing?String((db.drivers.find(x=>x.id===editing)||{}).irating??''):'';
+    if(driver && (!editing || String(data.irating??'')!==previous)) {
+      driver.irating_source='manual';
+      driver.irating_updated_at=driver.irating?new Date().toISOString():null;
+      driver.irating_sync_status=driver.iracing_customer_id?'pending_authorization':'not_connected';
+    }
+  }
   closeModal(); await persist();
 }
 async function deleteItem(k,id) {
@@ -181,7 +190,7 @@ async function changeApp(id,status) {
 }
 function openDriver(d={}) {
   if(!['Owner','Team Management'].includes(role))return toast('You cannot manage drivers.');
-  const f=field('name','Driver name','text',d.name)+field('discord_username','Discord username','text',d.discord_username)+field('iracing_customer_id','iRacing Customer ID','text',d.iracing_customer_id)+field('iracing_username','iRacing username','text',d.iracing_username)+field('irating','iRating','number',d.irating)+field('sr','Safety rating','text',d.sr)+field('category','Main category','select',d.category||'GT3',['GT3','GT4','Porsche Cup','LMP2','GTP','Formula','Other'])+field('status','Team status','select',d.status||'Active',['Active','Inactive'])+field('notes','Notes','textarea',d.notes);
+  const f=field('name','Driver name','text',d.name)+field('discord_username','Discord username','text',d.discord_username)+field('iracing_customer_id','iRacing Customer ID','text',d.iracing_customer_id)+field('iracing_username','iRacing username','text',d.iracing_username)+field('irating','Sports Car iRating','number',d.irating)+field('sr','Safety rating','text',d.sr)+field('category','Main category','select',d.category||'GT3',['GT3','GT4','Porsche Cup','LMP2','GTP','Formula','Other'])+field('status','Team status','select',d.status||'Active',['Active','Inactive'])+field('notes','Notes','textarea',d.notes);
   openModal(d.id?'Edit driver':'Add driver',f,'drivers',d.id);
 }
 async function importData(e) {
@@ -225,4 +234,15 @@ function renderApplications() {
       '>Approved</option><option ' + (a.status === 'Rejected' ? 'selected' : '') +
       '>Rejected</option></select></td></tr>';
   }).join('') : '<tr><td colspan="6" class="empty">No applications yet.</td></tr>';
+}
+
+/**
+ * Live iRacing sync is deliberately not simulated.
+ * This becomes an OAuth-backed server action once NOVA has an approved
+ * iRacing OAuth client. Never place client secrets in this public GitHub app.
+ */
+async function syncAllDriverIRatings() {
+  const withIds=db.drivers.filter(d=>d.status==='Active'&&d.iracing_customer_id);
+  if(!withIds.length) return toast('Add an iRacing Customer ID to an active driver first.');
+  toast('iRacing live sync is not connected yet. NOVA needs an approved iRacing OAuth client before ratings can be retrieved securely.');
 }
