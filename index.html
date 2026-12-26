@@ -37,7 +37,20 @@
 </section>
 <section class="page" id="page-drivers"><div class="toolbar"><input id="driverSearch" class="search" placeholder="Search drivers…" oninput="renderDrivers()"><div class="filters"><select class="search" id="driverFilter" onchange="renderDrivers()"><option value="all">All statuses</option><option value="Active">Active</option><option value="Inactive">Inactive</option></select><button class="btn primary" onclick="openDriver()">＋ Add driver</button></div></div><div class="card"><div class="sectionhead"><h2>Driver roster</h2><span class="muted small" id="driverTotal">0 drivers</span></div><div class="tablewrap"><table><thead><tr><th>Driver</th><th>Discord</th><th>iRacing ID</th><th>Sports Car iRating</th><th>Rating status</th><th>Safety rating</th><th>Category</th><th>Status</th><th></th></tr></thead><tbody id="driversTable"></tbody></table></div></div></section>
 <section class="page" id="page-lineups">
-<div class="notice">iRACING CONNECTION NOT ACTIVE · This page uses the Sports Car iRatings saved in the NOVA driver roster. Live updates require an approved iRacing OAuth connection; no passwords or unofficial scraping are used.</div>
+<div class="notice">iRACING CONNECTION NOT ACTIVE · This is a visual demo only. It does not contact iRacing or change saved driver ratings.</div>
+<div class="card" style="margin-bottom:16px">
+  <div class="sectionhead"><div><h2>iRacing connection · Demo</h2><div class="small muted">Preview how a driver would authorize NOVA and share their Sports Car iRating.</div></div><span class="tag warn">DEMO MODE</span></div>
+  <div class="grid two">
+    <div>
+      <label class="small muted" for="iracingDemoDriver">Choose a NOVA driver</label>
+      <select class="search" id="iracingDemoDriver" style="display:block;width:100%;margin:7px 0 12px"></select>
+      <button class="btn primary" onclick="runIRacingConnectionDemo()">▶ Run connection demo</button>
+    </div>
+    <div id="iracingDemoResult" class="card" style="padding:14px;background:#100b19">
+      <strong>Not connected</strong><p class="small muted" style="margin:6px 0 0">Start the demo to preview the authorization and rating-sync screens. No real account is accessed.</p>
+    </div>
+  </div>
+</div>
 <div class="toolbar"><div class="muted">Only active NOVA drivers with a Sports Car iRating are available for lineups.</div><button class="btn" onclick="syncAllDriverIRatings()">↻ Sync iRatings</button></div>
 <div class="grid two">
   <div class="card">
