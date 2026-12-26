@@ -246,3 +246,28 @@ async function syncAllDriverIRatings() {
   if(!withIds.length) return toast('Add an iRacing Customer ID to an active driver first.');
   toast('iRacing live sync is not connected yet. NOVA needs an approved iRacing OAuth client before ratings can be retrieved securely.');
 }
+
+
+/* Interactive iRacing connection preview. This is intentionally a mock flow:
+   it does not call iRacing, store tokens, or update any driver's real rating. */
+function runIRacingConnectionDemo() {
+  const select=document.getElementById('iracingDemoDriver');
+  const panel=document.getElementById('iracingDemoResult');
+  if(!select||!panel)return;
+  const driver=db.drivers.find(d=>String(d.id)===select.value);
+  if(!driver){panel.innerHTML='<strong>No driver selected</strong><p class="small muted">Add or sync a NOVA driver first.</p>';return;}
+  const demoRating=2145;
+  panel.innerHTML='<div class="small" style="color:#f0ca78;font-weight:800;letter-spacing:1px">STEP 1 · DEMO AUTHORIZATION</div><strong>iRacing authorization preview</strong><p class="small muted">In the real version, '+esc(driver.name)+' would be redirected to the official iRacing login. This preview skips external login.</p><div class="bar"><span style="width:50%"></span></div>';
+  setTimeout(()=>{
+    panel.innerHTML='<div class="small" style="color:#77e1ae;font-weight:800;letter-spacing:1px">STEP 2 · DEMO AUTHORIZED</div><strong>NOVA access approved</strong><p class="small muted">A real flow would now exchange the authorization code securely through Supabase.</p><div class="bar"><span style="width:100%"></span></div>';
+  },650);
+  setTimeout(()=>{
+    panel.innerHTML='<div class="small" style="color:#77e1ae;font-weight:800;letter-spacing:1px">STEP 3 · SAMPLE SYNC COMPLETE</div><strong>'+esc(driver.name)+'</strong><div class="statnum" style="font-size:28px;margin:6px 0">'+demoRating.toLocaleString()+'</div><span class="tag warn">FICTIONAL DEMO RATING</span><p class="small muted" style="margin:8px 0 0">Sports Car iRating · Example only. No driver data was changed or saved.</p>';
+  },1350);
+}
+function refreshIRacingDemoDrivers() {
+  const select=document.getElementById('iracingDemoDriver');
+  if(!select)return;
+  const active=db.drivers.filter(d=>d.status==='Active');
+  select.innerHTML=active.length?active.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join(''):'<option value="">No active NOVA drivers found</option>';
+}
