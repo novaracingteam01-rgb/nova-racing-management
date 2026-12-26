@@ -272,3 +272,21 @@ function refreshIRacingDemoDrivers() {
   const active=db.drivers.filter(d=>d.status==='Active');
   select.innerHTML=active.length?active.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join(''):'<option value="">No active NOVA drivers found</option>';
 }
+
+
+// irstats-assisted update: staff verify the rating visible on the public profile.
+async function lookupIRStats(driverId) {
+  const driver=db.drivers.find(d=>String(d.id)===String(driverId));
+  if(!driver)return toast('Driver not found.');
+  const lookupName=driver.iracing_username||driver.name||'';
+  window.open('https://irstats.com/','_blank','noopener');
+  const entered=prompt('Search for '+lookupName+' on irstats.com. If the public profile is visible, enter the Sports Car iRating shown there. Leave blank to cancel.');
+  if(entered===null||!entered.trim())return;
+  const rating=Number(entered.trim().replace(/,/g,''));
+  if(!Number.isInteger(rating)||rating<0||rating>10000)return toast('Enter a valid whole-number iRating.');
+  const previous={irating:driver.irating,irating_source:driver.irating_source,irating_updated_at:driver.irating_updated_at,irating_sync_status:driver.irating_sync_status};
+  driver.irating=rating; driver.irating_source='irstats';
+  driver.irating_updated_at=new Date().toISOString(); driver.irating_sync_status='connected';
+  try { await persist(); toast('Sports Car iRating updated for '+driver.name+'.'); }
+  catch(e) { Object.assign(driver,previous); renderAll(); toast('Could not save the rating: '+(e.message||e)); }
+}
