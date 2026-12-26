@@ -89,12 +89,12 @@ async function saveModal(e) {
   e.preventDefault(); const data={};
   document.querySelectorAll('#modalFields input,#modalFields select,#modalFields textarea').forEach(x=>data[x.id.slice(2)]=x.value);
   const list=db[kind];
+  const previousRating=kind==='drivers'&&editing?String((list.find(x=>x.id===editing)||{}).irating??''):'';
   if(editing) { const i=list.findIndex(x=>x.id===editing); if(i>=0)list[i]={...list[i],...data}; }
   else list.push({id:crypto.randomUUID(),...data});
   if(kind==='drivers') {
     const driver=editing?list.find(x=>x.id===editing):list[list.length-1];
-    const previous=editing?String((db.drivers.find(x=>x.id===editing)||{}).irating??''):'';
-    if(driver && (!editing || String(data.irating??'')!==previous)) {
+    if(driver && (!editing || String(data.irating??'')!==previousRating)) {
       driver.irating_source='manual';
       driver.irating_updated_at=driver.irating?new Date().toISOString():null;
       driver.irating_sync_status=driver.iracing_customer_id?'pending_authorization':'not_connected';
