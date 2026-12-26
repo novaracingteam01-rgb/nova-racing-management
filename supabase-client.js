@@ -36,6 +36,7 @@ async function openAuthenticatedWorkspace(user) {
   document.getElementById('demoNotice').style.display='none';
   applyRoleVisibility();
   await loadCloudData();
+  refreshIRacingDemoDrivers();
   if (['Owner','Team Management'].includes(role)) await syncApprovedApplications();
   renderAll();
 }
