@@ -15,6 +15,7 @@
 <aside class="sidebar"><div class="brand"><div class="mark" aria-label="NOVA Racing logo"><img alt="NOVA Racing logo" src="./assets/nova-logo.webp"></div><div><strong>NOVA RACING</strong><small>TEAM CONTROL</small></div></div><div class="navlabel">WORKSPACE</div><nav class="nav">
 <button class="active" data-page="dashboard" onclick="showPage('dashboard')"><span class="ico">◫</span>Dashboard</button>
 <button data-page="drivers" onclick="showPage('drivers')"><span class="ico">♙</span>Drivers</button>
+<button data-page="lineups" onclick="showPage('lineups')"><span class="ico">▦</span>Lineup builder</button>
 <button data-page="races" onclick="showPage('races')"><span class="ico">◉</span>Race calendar</button>
 <button data-page="results" onclick="showPage('results')"><span class="ico">▤</span>Results</button>
 <button data-page="recruitment" onclick="showPage('recruitment')"><span class="ico">✚</span>Recruitment</button>
@@ -35,6 +36,26 @@
 <div class="card" style="margin-top:16px"><div class="sectionhead"><h2>Recently added drivers</h2><button class="iconbtn" onclick="showPage('drivers')">Manage roster →</button></div><div class="tablewrap"><table><thead><tr><th>Driver</th><th>iRating</th><th>Category</th><th>Status</th></tr></thead><tbody id="recentDrivers"></tbody></table></div></div>
 </section>
 <section class="page" id="page-drivers"><div class="toolbar"><input id="driverSearch" class="search" placeholder="Search drivers…" oninput="renderDrivers()"><div class="filters"><select class="search" id="driverFilter" onchange="renderDrivers()"><option value="all">All statuses</option><option value="Active">Active</option><option value="Inactive">Inactive</option></select><button class="btn primary" onclick="openDriver()">＋ Add driver</button></div></div><div class="card"><div class="sectionhead"><h2>Driver roster</h2><span class="muted small" id="driverTotal">0 drivers</span></div><div class="tablewrap"><table><thead><tr><th>Driver</th><th>Discord</th><th>iRacing ID</th><th>iRating</th><th>Safety rating</th><th>Category</th><th>Status</th><th></th></tr></thead><tbody id="driversTable"></tbody></table></div></div></section>
+<section class="page" id="page-lineups">
+<div class="notice">DEMO MODE · These are fictional Sports Car iRatings. This page does not change your real driver roster or Supabase data.</div>
+<div class="grid two">
+  <div class="card">
+    <div class="sectionhead"><div><h2>Sports Car driver pool</h2><div class="small muted">Select up to 4 drivers for a test lineup.</div></div><span class="tag">Sample data</span></div>
+    <div id="lineupDemoDrivers" class="activity"></div>
+  </div>
+  <div class="card">
+    <div class="sectionhead"><div><h2>Lineup summary</h2><div class="small muted">Average Sports Car iRating</div></div><button class="btn" onclick="resetLineupDemo()">Reset</button></div>
+    <div class="grid stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0">
+      <div><div class="small muted">Average iRating</div><div class="statnum" id="lineupDemoAverage">—</div></div>
+      <div><div class="small muted">Combined iRating</div><div class="statnum" id="lineupDemoTotal">0</div></div>
+    </div>
+    <div class="small muted" id="lineupDemoCount">0 of 4 drivers selected</div>
+    <div class="bar"><span id="lineupDemoBar" style="width:0%"></span></div>
+    <div style="margin-top:16px"><strong class="small">Selected drivers</strong><div id="lineupDemoSelected" class="activity" style="margin-top:10px"><div class="empty">Select drivers to build a lineup.</div></div></div>
+    <p class="small muted" style="margin:16px 0 0">Average = combined iRating divided by number of selected drivers. Minimum 2 drivers for a valid lineup.</p>
+  </div>
+</div>
+</section>
 <section class="page" id="page-races"><div class="toolbar"><div class="muted">Plan team events, endurance entries and practice sessions.</div><button class="btn primary" onclick="openRace()">＋ Add race</button></div><div class="grid racegrid" id="raceGrid"></div></section>
 <section class="page" id="page-results"><div class="toolbar"><div class="muted">Record team finishes and driver performances.</div><button class="btn primary" onclick="openResult()">＋ Add result</button></div><div class="card"><div class="tablewrap"><table><thead><tr><th>Event</th><th>Date</th><th>Start</th><th>Finish</th><th>Class result</th><th>Drivers</th><th></th></tr></thead><tbody id="resultsTable"></tbody></table></div></div></section>
 <section class="page" id="page-recruitment"><div class="toolbar"><div class="muted">Review potential drivers and track application decisions.</div><button class="btn primary" onclick="openApplication()">＋ Add application</button></div><div class="card"><div class="tablewrap"><table><thead><tr><th>Applicant</th><th>iRating</th><th>Category</th><th>Applied</th><th>Status</th><th>Decision</th></tr></thead><tbody id="applicationsTable"></tbody></table></div></div></section>
@@ -51,9 +72,38 @@ function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
 function initials(s){return (s||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
 function enterApp(){role=document.getElementById('demoRole').value;document.getElementById('login').style.display='none';document.getElementById('app').style.display='flex';document.getElementById('userRole').textContent=role;document.getElementById('staffRole').textContent=role;document.getElementById('userName').textContent=role==='Owner'?'NOVA Owner':'NOVA Staff';document.getElementById('staffName').textContent=document.getElementById('userName').textContent;document.getElementById('userAvatar').textContent=initials(role);document.getElementById('staffAvatar').textContent=initials(role);renderAll()}
 function logout(){document.getElementById('app').style.display='none';document.getElementById('login').style.display='grid'}
-function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));const names={dashboard:['Team overview','OVERVIEW'],drivers:['Driver management','DRIVERS'],races:['Race calendar','RACE CALENDAR'],results:['Team results','RESULTS'],recruitment:['Recruitment','RECRUITMENT'],staff:['Staff & access','STAFF'],settings:['Workspace settings','SETTINGS']};document.getElementById('pageTitle').textContent=names[p][0];document.getElementById('crumb').textContent=names[p][1]}
+function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));const names={dashboard:['Team overview','OVERVIEW'],drivers:['Driver management','DRIVERS'],races:['Race calendar','RACE CALENDAR'],results:['Team results','RESULTS'],recruitment:['Recruitment','RECRUITMENT'],staff:['Staff & access','STAFF'],settings:['Workspace settings','SETTINGS'],lineups:['Sports Car lineup builder','LINEUP BUILDER']};document.getElementById('pageTitle').textContent=names[p][0];document.getElementById('crumb').textContent=names[p][1]}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
-function renderAll(){renderDashboard();renderDrivers();renderRaces();renderResults();renderApplications()}
+function renderAll(){renderDashboard();renderDrivers();renderRaces();renderResults();renderApplications();renderLineupDemo()}
+const lineupDemoPool=[
+{id:'demo1',name:'Alex Morgan',irating:2450},
+{id:'demo2',name:'Jamie Carter',irating:2180},
+{id:'demo3',name:'Chris Walker',irating:1960},
+{id:'demo4',name:'Sam Taylor',irating:1840},
+{id:'demo5',name:'Jordan Lee',irating:1725},
+{id:'demo6',name:'Daniel Reed',irating:1580},
+{id:'demo7',name:'Max Bennett',irating:1420},
+{id:'demo8',name:'Ryan Scott',irating:1250}
+];
+let lineupDemoSelected=[];
+function toggleLineupDemo(id,checked){
+  if(checked){if(lineupDemoSelected.length>=4){toast('The demo supports up to 4 drivers per lineup.');renderLineupDemo();return;}if(!lineupDemoSelected.includes(id))lineupDemoSelected.push(id);}
+  else lineupDemoSelected=lineupDemoSelected.filter(x=>x!==id);
+  renderLineupDemo();
+}
+function resetLineupDemo(){lineupDemoSelected=[];renderLineupDemo();}
+function renderLineupDemo(){
+  const pool=document.getElementById('lineupDemoDrivers');if(!pool)return;
+  pool.innerHTML=lineupDemoPool.map(d=>'<label style="display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer"><input type="checkbox" style="accent-color:#a56bff;width:17px;height:17px" '+(lineupDemoSelected.includes(d.id)?'checked':'')+' onchange="toggleLineupDemo(\''+d.id+'\',this.checked)"><span style="flex:1"><strong>'+esc(d.name)+'</strong><span class="small muted" style="display:block">Sports Car iRating</span></span><strong>'+d.irating.toLocaleString('en-US')+'</strong></label>').join('');
+  const chosen=lineupDemoPool.filter(d=>lineupDemoSelected.includes(d.id));
+  const total=chosen.reduce((sum,d)=>sum+d.irating,0);
+  const average=chosen.length?Math.round(total/chosen.length):null;
+  document.getElementById('lineupDemoAverage').textContent=average===null?'—':average.toLocaleString('en-US');
+  document.getElementById('lineupDemoTotal').textContent=total.toLocaleString('en-US');
+  document.getElementById('lineupDemoCount').textContent=chosen.length+' of 4 drivers selected'+(chosen.length===1?' · select at least one more':'');
+  document.getElementById('lineupDemoBar').style.width=(chosen.length/4*100)+'%';
+  document.getElementById('lineupDemoSelected').innerHTML=chosen.length?chosen.map(d=>'<div class="activityrow"><span class="dot"></span><span class="grow">'+esc(d.name)+'</span><strong>'+d.irating.toLocaleString('en-US')+'</strong></div>').join(''):'<div class="empty">Select drivers to build a lineup.</div>';
+}
 function renderDashboard(){let active=db.drivers.filter(d=>d.status==='Active').length,total=db.drivers.length,pct=total?Math.round(active/total*100):0;document.getElementById('statDrivers').textContent=total;document.getElementById('statActive').textContent=active;document.getElementById('statRaces').textContent=db.races.filter(r=>r.status!=='Completed').length;document.getElementById('statApps').textContent=db.applications.filter(a=>a.status==='Pending').length;document.getElementById('activityRatio').textContent=pct+'% active';document.getElementById('activeCount').textContent=active;document.getElementById('inactiveCount').textContent=total-active;document.getElementById('activityBar').style.width=pct+'%';document.getElementById('inactiveBar').style.width=(100-pct)+'%';let recent=[...db.drivers].slice(-5).reverse();document.getElementById('recentDrivers').innerHTML=recent.length?recent.map(d=>'<tr><td>'+esc(d.name)+'</td><td>'+esc(d.irating||'—')+'</td><td>'+esc(d.category||'—')+'</td><td>'+statusTag(d.status)+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">No drivers added yet.</td></tr>';let next=db.races.filter(r=>r.status!=='Completed').sort((a,b)=>(a.date||'').localeCompare(b.date||''))[0];document.getElementById('nextRace').innerHTML=next?'<div class="eyebrow">'+esc(next.date||'DATE TBC')+'</div><h3 style="margin:7px 0">'+esc(next.name)+'</h3><div class="racemeta">'+esc(next.track||'Track TBC')+' · '+esc(next.type||'Event')+'</div><div style="margin-top:12px">'+statusTag(next.status||'Planned')+'</div>':'<div class="empty">No upcoming races yet. Add one to your calendar.</div>'}
 function statusTag(s){let c=s==='Active'||s==='Approved'||s==='Completed'?'good':s==='Pending'||s==='Planned'?'warn':s==='Rejected'||s==='Inactive'?'bad':'';return '<span class="tag '+c+'">'+esc(s||'Pending')+'</span>'}
 function renderDrivers(){const q=(document.getElementById('driverSearch')?.value||'').toLowerCase();const f=document.getElementById('driverFilter')?.value||'all';const arr=db.drivers.filter(d=>(d.name+' '+d.category+' '+(d.discord_username||'')+' '+(d.iracing_customer_id||'')).toLowerCase().includes(q)&&(f==='all'||d.status===f));document.getElementById('driverTotal').textContent=arr.length+' drivers';document.getElementById('driversTable').innerHTML=arr.length?arr.map(d=>`<tr><td><div class="drivercell"><div class="miniavatar">${initials(d.name)}</div><strong>${esc(d.name)}</strong></div></td><td>${esc(d.discord_username||'—')}</td><td>${esc(d.iracing_customer_id||'—')}</td><td>${esc(d.irating||'—')}</td><td>${esc(d.sr||'—')}</td><td>${esc(d.category||'—')}</td><td>${statusTag(d.status)}</td><td><div class="actions"><button class="iconbtn" onclick="editDriver('${d.id}')">Edit</button><button class="iconbtn" onclick="deleteItem('drivers','${d.id}')">×</button></div></td></tr>`).join(''):'<tr><td colspan="8" class="empty">No matching drivers. Add a driver to get started.</td></tr>'}
