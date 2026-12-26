@@ -13,7 +13,7 @@ alter table public.drivers
   drop constraint if exists drivers_irating_source_check;
 alter table public.drivers
   add constraint drivers_irating_source_check
-  check (irating_source in ('manual','iracing_api'));
+  check (irating_source in ('manual','iracing_api','irstats'));
 
 alter table public.drivers
   drop constraint if exists drivers_irating_sync_status_check;
